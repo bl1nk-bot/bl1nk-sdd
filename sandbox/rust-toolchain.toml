@@ -1,0 +1,15 @@
+# Rust Toolchain Configuration
+
+[toolchain]
+channel = "1.75"
+components = ["rustfmt", "clippy"]
+targets = ["x86_64-unknown-linux-gnu"]
+
+[profile.dev]
+opt-level = 0
+debug = true
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

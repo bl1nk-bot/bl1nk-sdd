@@ -1,0 +1,5 @@
+{
+  "devDependencies": {
+    "@shelve/cli": "^5.0.1"
+  }
+}

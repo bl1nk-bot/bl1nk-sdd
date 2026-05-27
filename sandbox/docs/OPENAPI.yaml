@@ -1,0 +1,179 @@
+openapi: 3.1.0
+info:
+  title: Chonost Platform API
+  description: Unified Backend API for Chonost Platform (Management & Orchestration)
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  schemas:
+    Workspace:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        ownerId: { type: string, format: uuid }
+        settings: { type: object }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Agent:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        workspaceId: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        systemPrompt: { type: string }
+        model: { type: string }
+        temperature: { type: integer }
+        capabilities: { type: array, items: { type: string } }
+
+    WorkflowExecution:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        workspaceId: { type: string, format: uuid }
+        workflowName: { type: string }
+        status: { type: string, enum: [pending, running, success, failed] }
+        prompt: { type: string }
+        result: { type: string }
+        error: { type: string }
+        createdAt: { type: string, format: date-time }
+
+paths:
+  /api/v1/auth/login:
+    get:
+      tags: ["Authentication"]
+      summary: Initiate OAuth2 login flow
+      parameters:
+        - name: provider
+          in: query
+          required: true
+          schema: { type: string, enum: [google, github] }
+      responses:
+        '302':
+          description: Redirect to Auth Provider
+
+  /api/v1/auth/callback:
+    get:
+      tags: ["Authentication"]
+      summary: Handle OAuth2 callback
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema: { type: string }
+        - name: state
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Login successful, returns Session/Token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+
+  /api/v1/workspaces:
+    get:
+      summary: List all workspaces
+      security: [{ ApiKeyAuth: [] }]
+      responses:
+        '200':
+          description: A list of workspaces
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Workspace' }
+    post:
+      summary: Create a new workspace
+      security: [{ ApiKeyAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, slug]
+              properties:
+                name: { type: string }
+                slug: { type: string }
+      responses:
+        '201':
+          description: Workspace created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Workspace' }
+
+  /api/v1/workspaces/{workspaceId}/agents:
+    get:
+      summary: List agents in a workspace
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: A list of agents
+    post:
+      summary: Create or Configure a new agent
+      responses:
+        '201':
+          description: Agent configured
+
+  /api/v1/workspaces/{workspaceId}/execute:
+    post:
+      summary: Trigger a workflow execution (Task)
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt]
+              properties:
+                prompt: { type: string }
+                agentId: { type: string, format: uuid }
+      responses:
+        '202':
+          description: Execution triggered (Accepted)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowExecution' }
+
+  /api/v1/executions/{executionId}:
+    get:
+      summary: Get execution status and results
+      parameters:
+        - name: executionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Execution details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowExecution' }

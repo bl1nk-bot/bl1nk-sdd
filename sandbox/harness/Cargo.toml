@@ -1,0 +1,40 @@
+[package]
+name = "harness"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "harness"
+path = "src/bin/harness.rs"
+
+[[bin]]
+name = "sandbox-cli"
+path = "src/bin/cli.rs"
+
+[dependencies]
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+clap.workspace = true
+axum.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+sqlx.workspace = true
+reqwest.workspace = true
+futures.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+config.workspace = true
+libc = "0.2"
+
+[dev-dependencies]
+tokio-test = "0.4"
+mockall = "0.12"
+tempfile = "3.9"

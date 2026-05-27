@@ -1,0 +1,208 @@
+# Sandbox Multi-Agent Playground - Docker Compose
+
+version: '3.8'
+
+services:
+  # TiDB Database (Global Memory)
+  tidb:
+    image: pingcap/tidb:v7.5.0
+    container_name: sandbox-tidb
+    ports:
+      - "4000:4000"  # TiDB SQL port
+      - "10080:10080"  # TiDB status port
+    volumes:
+      - tidb-data:/tidb-data
+    command: |
+      tidb-server --store=tikv \
+                  --path=/tidb-data/tikv0 \
+                  --log-file=/tidb-data/tidb.log
+    healthcheck:
+      test: ["CMD", "mysql", "-h", "127.0.0.1", "-P", "4000", "-u", "root", "-e", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Ollama (Local LLM)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: sandbox-ollama
+    ports:
+      - "11434:11434"  # Ollama API port
+    volumes:
+      - ollama-data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    # GPU support (optional, uncomment if you have NVIDIA GPU)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # MinIO / R2 Emulator (Object Storage)
+  minio:
+    image: minio/minio:latest
+    container_name: sandbox-minio
+    ports:
+      - "9000:9000"   # MinIO API port
+      - "9001:9001"   # MinIO Console port
+    environment:
+      - MINIO_ROOT_USER=sandbox
+      - MINIO_ROOT_PASSWORD=sandbox123
+      - MINIO_DEFAULT_BUCKETS=sandbox-assets,sandbox-uploads
+    volumes:
+      - minio-data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Mc (MinIO Client) for setup
+  mc:
+    image: minio/mc:latest
+    container_name: sandbox-mc
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 5;
+      mc alias set local http://minio:9000 sandbox sandbox123;
+      mc mb local/sandbox-assets --ignore-existing;
+      mc mb local/sandbox-uploads --ignore-existing;
+      mc anonymous set public local/sandbox-assets;
+      exit 0;
+      "
+
+  # Worker Curator (Web Research)
+  curator:
+    build:
+      context: ./workers/curator
+      dockerfile: Dockerfile
+    container_name: sandbox-curator
+    ports:
+      - "8001:8000"
+    environment:
+      - EXA_API_KEY=${EXA_API_KEY:-}
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - MCP_SERVER_URL=http://harness:8080
+    depends_on:
+      - ollama
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Worker Dream (Creative Ideation)
+  dream:
+    build:
+      context: ./workers/dream
+      dockerfile: Dockerfile
+    container_name: sandbox-dream
+    ports:
+      - "8002:8000"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - MCP_SERVER_URL=http://harness:8080
+      - R2_ENDPOINT=http://minio:9000
+      - R2_ACCESS_KEY=sandbox
+      - R2_SECRET_KEY=sandbox123
+    depends_on:
+      - ollama
+      - minio
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Worker Writer (Content Writing)
+  writer:
+    build:
+      context: ./workers/writer
+      dockerfile: Dockerfile
+    container_name: sandbox-writer
+    ports:
+      - "8003:8000"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - MCP_SERVER_URL=http://harness:8080
+      - TIDB_URL=tidb://root:@tidb:4000/sandbox
+      - R2_ENDPOINT=http://minio:9000
+      - R2_ACCESS_KEY=sandbox
+      - R2_SECRET_KEY=sandbox123
+    depends_on:
+      - ollama
+      - tidb
+      - minio
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Worker Editor (Grammar & Consistency)
+  editor:
+    build:
+      context: ./workers/editor
+      dockerfile: Dockerfile
+    container_name: sandbox-editor
+    ports:
+      - "8004:8000"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - MCP_SERVER_URL=http://harness:8080
+      - TIDB_URL=tidb://root:@tidb:4000/sandbox
+    depends_on:
+      - ollama
+      - tidb
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Harness (Rust CLI & Runtime)
+  harness:
+    build:
+      context: .
+      dockerfile: Dockerfile.harness
+    container_name: sandbox-harness
+    ports:
+      - "8080:8080"   # MCP server
+    environment:
+      - DATABASE_URL=tidb://root:@tidb:4000/sandbox
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - R2_ENDPOINT=http://minio:9000
+      - R2_ACCESS_KEY=sandbox
+      - R2_SECRET_KEY=sandbox123
+      - KILO_GATEWAY_URL=http://localhost:8081
+    volumes:
+      - ./config:/app/config
+      - ./.sandbox:/app/.sandbox
+    depends_on:
+      - tidb
+      - ollama
+      - minio
+    command: tail -f /dev/null
+
+volumes:
+  tidb-data:
+    driver: local
+  ollama-data:
+    driver: local
+  minio-data:
+    driver: local
+
+networks:
+  default:
+    name: sandbox-network

@@ -1,0 +1,106 @@
+# Rust
+target/
+Cargo.lock
+**/*.rs.bk
+*.pdb
+
+# Build artifacts
+bin/
+build/
+dist/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Rust-specific
+**/target/
+.pkg-cache/
+.swp
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.env
+.venv
+env/
+venv/
+ENV/
+.eggs/
+*.egg-info/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg
+MANIFEST
+
+# Virtual environments
+workers/*/venv/
+workers/*/.venv/
+
+# Node/Frontend
+node_modules/
+frontend/*/node_modules/
+frontend/*/.next/
+frontend/*/out/
+frontend/*/.cache/
+
+# Docker
+.docker/
+
+# TiDB
+*.sock
+*.pid
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env.local
+.env.*.local
+
+# Test coverage
+coverage/
+*.lcov
+htmlcov/
+
+# R2 local storage
+.r2/
+
+# Ollama models
+ollama/
+
+# Database files
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3

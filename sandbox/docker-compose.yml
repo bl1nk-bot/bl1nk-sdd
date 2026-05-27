@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  # TiDB - Global Memory Store (MySQL compatible)
+  tidb:
+    image: pingcap/tidb:v7.1.0
+    ports:
+      - "4000:4000"
+      - "10080:10080"
+    volumes:
+      - tidb_data:/data
+    networks:
+      - sandbox_net
+
+  # MinIO - R2 Emulator for Object Storage
+  minio:
+    image: minio/minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: sandbox_user
+      MINIO_ROOT_PASSWORD: sandbox_password
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - sandbox_net
+
+  # Ollama - Local LLM API
+  ollama:
+    image: ollama/ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - sandbox_net
+
+networks:
+  sandbox_net:
+    driver: bridge
+
+volumes:
+  tidb_data:
+  minio_data:
+  ollama_data:
