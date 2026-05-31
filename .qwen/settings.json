@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Agent(smart-file-manager)",
+      "Bash(find *)"
+    ]
+  },
+  "$version": 4
+}

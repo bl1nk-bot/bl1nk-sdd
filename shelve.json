@@ -1,4 +1,5 @@
 {
-  "team": "bl1nk-note",
-  "project": "bl1nk-note"
+  "$schema": "https://raw.githubusercontent.com/HugoRCD/shelve/main/packages/types/schema.json",
+  "project": "bl1nkOS",
+  "slug": "bl1nk-note"
 }

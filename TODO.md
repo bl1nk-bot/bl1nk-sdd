@@ -1,66 +1,39 @@
 📋 Phase 1: Todo List — Sandbox Multi-Agent Playground
 
 🎯 เป้าหมาย
-
-สร้าง CLI สำหรับใช้งานระบบ Agent Runtime ภายใน Sandbox พร้อมระบบจัดการ Memory, Worker, Orchestrator, Scheduler, MCP, Webhook และ Frontend (LobeChat + Kanban) โดยทุกฟีเจอร์ผ่านกระบวนการ Test-Driven Development และมีเอกสารสมบูรณ์
+สร้าง Platform Sandbox สำหรับระบบ Agent Runtime (Draft 10.1) พร้อม Backend API (Rust/Axum), ฐานข้อมูล (TiDB/SQLite) และพนักงานในระบบ (Platform Workers) โดยยึดมาตรฐาน OpenAPI และ TDD
 
 ---
 
 1. 🏗️ Project Setup & Infrastructure
+[X] 1.1 สร้าง Git repository พร้อม structure ตาม CLAUDE.md (Completed & Pushed to GitHub bl1nk-bot/bl1nk-sdd)
+[X] 1.2 เพิ่ม .gitignore, .editorconfig, rust-toolchain.toml (Completed)
+[X] 1.3 ตั้งค่า Rust workspace (members: chonost, harness, workers/code-agent) (Completed & Stabilized)
+[ ] 1.4 สร้าง Python virtual environments สำหรับ Curator, Dream, Writer, Editor
+[ ] 1.5 ตั้งค่า Docker Compose สำหรับ local dev (TiDB, R2 emulator, Ollama)
+[ ] 1.6 เขียน unit test สำหรับ healthcheck ของ services ทั้งหมด
+[~] 1.7 อัปเดต README.md และ docs/SETUP.md (In Progress)
 
-· 1.1 สร้าง Git repository พร้อม structure ตาม CLAUDE.md
-· 1.2 เพิ่ม .gitignore, .editorconfig, rust-toolchain.toml
-· 1.3 ตั้งค่า Rust workspace (members: harness, workers/code-agent)
-· 1.4 สร้าง Python virtual environments สำหรับ Curator, Dream, Writer, Editor
-· 1.5 ตั้งค่า Docker Compose สำหรับ local dev (TiDB, R2 emulator, Ollama)
-· 1.6 เขียน unit test สำหรับ healthcheck ของ services ทั้งหมด
-· 1.7 อัปเดต README.md และ docs/SETUP.md
+2. 🗄️ Database Schema & Migration (Draft 10.1 Unified)
+[X] 2.1 ออกแบบ Unified Schema (workspaces, agents, workers, executions) - Align กับ backend repo (Completed)
+[X] 2.2 อัปเดต docs/SCHEMA.md เป็น Draft 10.1 (Completed)
+[X] 2.3 สร้าง Rust Models (`models.rs`) โดย Codegen จาก Drizzle Snapshot (Completed)
+[ ] 2.4 เขียน Migration Scripts สำหรับ SQLite (Fallback) และ TiDB (Global)
+[~] 2.5 Integrate sqlx ใน chonost-api สำหรับ Database connection (Completed base config)
+[ ] 2.6 Integrate rusqlite สำหรับ Local DB (Transient state)
 
-2. 🗄️ Database Schema & Migration (Draft 07)
+3. 🦀 Backend API (Chonost Platform API)
+[X] 3.1 กำหนด OpenAPI 3.1 Spec ใน `sandbox/docs/OPENAPI.yaml` (Completed)
+[X] 3.2 Implement Axum Handlers สำหรับ CRUD (Workspaces, Agents, Workflow Executions) (Completed - No Auth)
+[X] 3.3 Implement Auth Redirect Infrastructure (Login/Callback placeholders) (Completed)
+[ ] 3.4 เชื่อมต่อจริงกับฐานข้อมูล SQLite/TiDB และรัน Migration อัตโนมัติ
+[ ] 3.5 เขียน integration tests สำหรับ Endpoints ทั้งหมด
 
-· 2.1 ออกแบบ TiDB Schema สำหรับ tasks, agents, schedules, users (Global Memory)
-· 2.2 ออกแบบ TiDB Schema สำหรับ story_bible, research_notes, code_reviews (Topic-Separated)
-· 2.3 ออกแบบ Local Rust DB Schema (SQLite + FTS5) สำหรับ agent_sessions, context_cache
-· 2.4 เขียน unit tests สำหรับ schema validation (Rust: cargo test, Python: pytest)
-· 2.5 สร้าง Migration Scripts (TiDB: SQL files, Local DB: Rust embedded migrations)
-· 2.6 Integrate sqlx หรือ diesel ใน Harness สำหรับ TiDB connection
-· 2.7 Integrate rusqlite สำหรับ Local DB
-· 2.8 อัปเดต docs/SCHEMA.md
-
-3. 🦀 CLI Framework (Agent Harness CLI)
-
-· 3.1 เขียน tests สำหรับ CLI argument parsing (clap derive)
-· 3.2 Implement CLI commands: init, start, stop, status, run, schedule, worker
-· 3.3 Implement init – สร้าง config file, initialize DB
-· 3.4 Implement start – launch Harness, Orchestrator, MCP server
-· 3.5 Implement stop – graceful shutdown
-· 3.6 Implement status – query running agents, tasks, memory stats
-· 3.7 Implement run – execute a task via Orchestrator (input prompt, output result)
-· 3.8 Implement schedule – add/list/remove scheduled tasks
-· 3.9 Implement worker – manage worker lifecycle (start/stop specific worker)
-· 3.10 อัปเดต docs/CLI.md
-
-4. 🧠 Agent Harness Core
-
-· 4.1 เขียน unit tests สำหรับ Harness::new, start, stop
-· 4.2 Implement ContextManager พร้อม Progressive Disclosure logic
-· 4.3 Implement ToolRouter (register tools: Exa, Ollama, Kilo Gateway, Kunbun)
-· 4.4 Implement SafetyGuard (permission checks, input sanitization)
-· 4.5 Implement Scheduler พร้อม cron parser และ job queue (app-owned & user-owned)
-· 4.6 เขียน integration tests สำหรับ Harness lifecycle
-· 4.7 อัปเดต docs/HARNESS.md
-
-5. 🧩 Orchestrator
-
-· 5.1 เขียน unit tests สำหรับ state machine transitions
-· 5.2 Implement Orchestrator state machine (Idle → Planning → Executing → Done)
-· 5.3 Implement TaskDecomposer – แยก prompt เป็น subtasks ด้วย rule-based + LLM (Ollama)
-· 5.4 Implement WorkerRouter – เลือก worker ตาม subtask type
-· 5.5 Implement ResultAggregator – รวมผลลัพธ์จากหลาย worker
-· 5.6 เชื่อมต่อ Orchestrator เข้ากับ CLI และ Scheduler
-· 5.7 เขียน integration tests สำหรับ Orchestrator + Workers (mock)
-· 5.8 อัปเดต docs/ORCHESTRATOR.md
-
+4. 🤖 Platform Workers (Internal Layer)
+[ ] 4.1 Implement Curator (Rust/Python) - ตัวแรกที่ต้องลงทะเบียนใน `platform_workers`
+[ ] 4.2 Implement Orchestrator - ระบบควบคุม Workflow ภายใน
+[ ] 4.3 Implement Heartbeat system สำหรับติดตามสถานะ Worker
+... (งานที่เหลือตามแผนเดิม) ...
 6. 🧪 Sandbox Manager
 
 · 6.1 เขียน unit tests สำหรับ Sandbox creation/teardown
